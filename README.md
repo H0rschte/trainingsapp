@@ -38,6 +38,15 @@ Die Werte stehen in `app/data.js` (Grundzeiten, Übungen) und `app/recovery.js` 
 
 ## Aufs iPhone bringen
 
+**Eingerichtet:** Die App läuft unter **https://h0rschte.github.io/trainingsapp/**
+(Repository: https://github.com/H0rschte/trainingsapp, öffentlich; nur Code, keine Trainingsdaten).
+
+**Änderungen veröffentlichen:** In diesem Ordner committen und `git push`. Der Workflow `.github/workflows/pages.yml` stellt den Ordner `app/`
+nach ca. 1 Minute neu bereit. Vorher in `app/sw.js` die `VERSION` erhöhen, sonst behält das iPhone die alte Fassung im Cache.
+Die iPhone-App lädt die neue Fassung beim nächsten Start mit Internet.
+
+### Allgemein
+
 Am PC reicht der Doppelklick. Das iPhone kann eine lokale HTML-Datei aber nicht als App starten. Dafür muss der Ordner `app/` einmal **über https erreichbar** sein, zum Beispiel kostenlos über **GitHub Pages** oder **Netlify Drop** (Ordner `app` hochladen).
 Hochgeladen wird **nur der Programmcode**. Deine Trainingsdaten bleiben auf dem jeweiligen Gerät.
 
