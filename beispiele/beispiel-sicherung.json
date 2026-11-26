@@ -1,0 +1,194 @@
+{
+ "app": "trainingsapp",
+ "version": 1,
+ "exported": "2026-11-24T17:00:00Z",
+ "workouts": [
+  {
+   "id": "bsp-w1",
+   "date": "2026-11-22T17:00:00Z",
+   "durationMin": 65,
+   "title": "Push (Drücken)",
+   "planId": "bsp-push",
+   "notes": "Beispieltraining",
+   "entries": [
+    {
+     "exerciseId": "bankdruecken",
+     "rpe": 8,
+     "sets": [
+      {
+       "kg": 60,
+       "reps": 8
+      },
+      {
+       "kg": 60,
+       "reps": 8
+      },
+      {
+       "kg": 60,
+       "reps": 8
+      },
+      {
+       "kg": 60,
+       "reps": 8
+      }
+     ]
+    },
+    {
+     "exerciseId": "schulterdruecken",
+     "rpe": 8,
+     "sets": [
+      {
+       "kg": 35,
+       "reps": 10
+      },
+      {
+       "kg": 35,
+       "reps": 10
+      },
+      {
+       "kg": 35,
+       "reps": 10
+      }
+     ]
+    },
+    {
+     "exerciseId": "seitheben",
+     "rpe": 9,
+     "sets": [
+      {
+       "kg": 8,
+       "reps": 14
+      },
+      {
+       "kg": 8,
+       "reps": 14
+      },
+      {
+       "kg": 8,
+       "reps": 14
+      }
+     ]
+    },
+    {
+     "exerciseId": "trizepsdruecken",
+     "rpe": 8,
+     "sets": [
+      {
+       "kg": 25,
+       "reps": 12
+      },
+      {
+       "kg": 25,
+       "reps": 12
+      },
+      {
+       "kg": 25,
+       "reps": 12
+      }
+     ]
+    }
+   ],
+   "created": 1795539600000,
+   "updated": 1795539600000
+  },
+  {
+   "id": "bsp-w2",
+   "date": "2026-11-23T17:00:00Z",
+   "durationMin": 45,
+   "title": "Laufen + Dehnen",
+   "planId": null,
+   "notes": "",
+   "entries": [
+    {
+     "exerciseId": "laufen",
+     "rpe": 6,
+     "minutes": 35,
+     "km": 6.2
+    },
+    {
+     "exerciseId": "dehnen",
+     "minutes": 10
+    }
+   ],
+   "created": 1795539600000,
+   "updated": 1795539600000
+  },
+  {
+   "id": "bsp-w3",
+   "date": "2026-11-24T17:00:00Z",
+   "durationMin": 70,
+   "title": "Beine",
+   "planId": "bsp-beine",
+   "notes": "",
+   "entries": [
+    {
+     "exerciseId": "kniebeuge",
+     "rpe": 9,
+     "sets": [
+      {
+       "kg": 80,
+       "reps": 6
+      },
+      {
+       "kg": 80,
+       "reps": 6
+      },
+      {
+       "kg": 80,
+       "reps": 6
+      },
+      {
+       "kg": 80,
+       "reps": 6
+      }
+     ]
+    },
+    {
+     "exerciseId": "rum_kreuzheben",
+     "rpe": 8,
+     "sets": [
+      {
+       "kg": 70,
+       "reps": 8
+      },
+      {
+       "kg": 70,
+       "reps": 8
+      },
+      {
+       "kg": 70,
+       "reps": 8
+      }
+     ]
+    },
+    {
+     "exerciseId": "wadenheben",
+     "rpe": 8,
+     "sets": [
+      {
+       "kg": 60,
+       "reps": 15
+      },
+      {
+       "kg": 60,
+       "reps": 15
+      },
+      {
+       "kg": 60,
+       "reps": 15
+      },
+      {
+       "kg": 60,
+       "reps": 15
+      }
+     ]
+    }
+   ],
+   "created": 1795539600000,
+   "updated": 1795539600000
+  }
+ ],
+ "plans": [],
+ "exercises": [],
+ "deleted": []
+}

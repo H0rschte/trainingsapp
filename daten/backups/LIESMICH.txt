@@ -1,0 +1,5 @@
+Hier die Sicherungen der Trainingsapp ablegen (Daten & Sicherung -> Sicherung speichern).
+Dateiname: trainingsapp-JJJJ-MM-TT.json
+
+Abgleich Handy <-> PC: die neueste Datei auf dem anderen Gerät mit "Sicherung einspielen" laden.
+Es wird zusammengeführt, nichts geht verloren.
