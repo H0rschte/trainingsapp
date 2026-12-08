@@ -119,11 +119,11 @@ const EXAMPLE_PLANS = [
     { exerciseId: 'lh_rudern', sets: 3, reps: '8' },
     { exerciseId: 'schulterdruecken', sets: 2, reps: '10' },
     { exerciseId: 'plank', sets: 3, reps: '45' } ] },
-  { id: 'abn-ausdauer', name: 'Abnehmen: Ausdauer (Puls max. 155)', notes: '2× pro Woche. Puls nie über 155 – sonst langsamer laufen oder 1–2 Min. gehen. Locker = du kannst noch ganze Sätze sprechen. Steigerung: Woche 1–2 40 Min. (≈ 5–6 km), ab Woche 3 alle 2 Wochen +5 Min. Der 2. Lauf der Woche darf länger sein: bis 60 Min. (≈ 8 km).', items: [
+  { id: 'abn-ausdauer', name: 'Laufen Mo + Mi (Puls max. 155)', notes: 'Mindestens 6 km pro Lauf. Puls nie über 155 – sonst langsamer laufen oder 1–2 Min. gehen (Tempo ca. 7:00–7:45 min/km, 6 km ≈ 45 Min.). Mo: immer 6 km locker. Mi: Woche 1–2 6 km, danach alle 2 Wochen +1 km bis 10 km. Kommst du bei 6 km dauerhaft unter 155, darf auch Mo auf 7 km.', items: [
     { exerciseId: 'wandern', minutes: 5 },
-    { exerciseId: 'laufen', minutes: 40 },
+    { exerciseId: 'laufen', minutes: 45 },
     { exerciseId: 'dehnen', minutes: 5 } ] },
-  { id: 'abn-kraft', name: 'Abnehmen: Kraft zuhause (20–25 Min.)', notes: '2× pro Woche, ohne Geräte. Als Zirkel: alle Übungen nacheinander, dann 1–2 Min. Pause, 3 Runden. Zu leicht? Langsamer ausführen oder Wdh. erhöhen. Liegestütze zu schwer? Hände auf Tisch/Bank.', items: [
+  { id: 'abn-kraft', name: 'Kraft Di + Do zuhause (20–25 Min.)', notes: 'Di und Do, ohne Geräte. Als Zirkel: alle Übungen nacheinander, dann 1–2 Min. Pause, 3 Runden. Zu leicht? Langsamer ausführen oder Wdh. erhöhen. Liegestütze zu schwer? Hände auf Tisch/Bank.', items: [
     { exerciseId: 'kniebeuge_bw', sets: 3, reps: '15–20' },
     { exerciseId: 'liegestuetze', sets: 3, reps: '8–12' },
     { exerciseId: 'tischrudern', sets: 3, reps: '8–12' },

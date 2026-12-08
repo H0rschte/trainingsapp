@@ -907,11 +907,14 @@ function setTheme(t) {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await loadAll();
   // Abnehm-Pläne einmalig je Gerät hinzufügen (nicht erneut, wenn gelöscht)
-  if (!localStorage.getItem('abnPlans')) {
-    const have = new Set([...S.plans.map(p => p.id), ...S.deleted.filter(t => t.store === 'plans').map(t => t.ref)]);
-    const add = EXAMPLE_PLANS.filter(p => p.id.startsWith('abn-') && !have.has(p.id)).map(p => ({ ...p, created: Date.now(), updated: Date.now() }));
+  // Version 2: Laufen Mo + Mi (mind. 6 km), Kraft Di + Do – vorhandene Fassung wird aktualisiert
+  const ABN_V = '2';
+  if (localStorage.getItem('abnPlans') !== ABN_V) {
+    const gone = new Set(S.deleted.filter(t => t.store === 'plans').map(t => t.ref));
+    const add = EXAMPLE_PLANS.filter(p => p.id.startsWith('abn-') && !gone.has(p.id))
+      .map(p => ({ ...p, created: S.plans.find(x => x.id === p.id)?.created || Date.now(), updated: Date.now() }));
     if (add.length) { await DB.putMany('plans', add); await loadAll(); }
-    localStorage.setItem('abnPlans', '1');
+    localStorage.setItem('abnPlans', ABN_V);
   }
   show(draft ? 'training' : 'uebersicht');
 })();
