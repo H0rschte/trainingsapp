@@ -906,5 +906,12 @@ function setTheme(t) {
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   await loadAll();
+  // Abnehm-Pläne einmalig je Gerät hinzufügen (nicht erneut, wenn gelöscht)
+  if (!localStorage.getItem('abnPlans')) {
+    const have = new Set([...S.plans.map(p => p.id), ...S.deleted.filter(t => t.store === 'plans').map(t => t.ref)]);
+    const add = EXAMPLE_PLANS.filter(p => p.id.startsWith('abn-') && !have.has(p.id)).map(p => ({ ...p, created: Date.now(), updated: Date.now() }));
+    if (add.length) { await DB.putMany('plans', add); await loadAll(); }
+    localStorage.setItem('abnPlans', '1');
+  }
   show(draft ? 'training' : 'uebersicht');
 })();

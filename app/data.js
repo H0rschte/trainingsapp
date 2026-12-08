@@ -74,6 +74,9 @@ const EXERCISES = [
   { id: 'beinheben',         name: 'Beinheben hängend',            type: 'kraft', bw: true, p: ['bauch'], s: ['seitl_bauch', 'unterarme'] },
   { id: 'plank',             name: 'Unterarmstütz (Plank)',        type: 'kraft', bw: true, unit: 'sek', p: ['bauch'], s: ['seitl_bauch', 'schultern'] },
   { id: 'seitstuetz',        name: 'Seitstütz',                    type: 'kraft', bw: true, unit: 'sek', p: ['seitl_bauch'], s: ['bauch'] },
+  { id: 'kniebeuge_bw',      name: 'Kniebeuge (Körpergewicht)',    type: 'kraft', bw: true, p: ['quadrizeps', 'gesaess'], s: ['adduktoren', 'beinbeuger'] },
+  { id: 'glute_bridge',      name: 'Glute Bridge (Beckenheben)',   type: 'kraft', bw: true, p: ['gesaess'], s: ['beinbeuger', 'unterer_ruecken'] },
+  { id: 'tischrudern',       name: 'Tischrudern (Rudern am Tisch)', type: 'kraft', bw: true, p: ['latissimus'], s: ['bizeps', 'hintere_schulter', 'trapez'] },
   { id: 'russian_twist',     name: 'Russian Twist',                type: 'kraft', bw: true, p: ['seitl_bauch'], s: ['bauch'] },
   // Ausdauer
   { id: 'laufen',            name: 'Laufen',                       type: 'ausdauer', load: .6, p: ['quadrizeps', 'waden'], s: ['beinbeuger', 'gesaess'] },
@@ -116,6 +119,17 @@ const EXAMPLE_PLANS = [
     { exerciseId: 'lh_rudern', sets: 3, reps: '8' },
     { exerciseId: 'schulterdruecken', sets: 2, reps: '10' },
     { exerciseId: 'plank', sets: 3, reps: '45' } ] },
+  { id: 'abn-ausdauer', name: 'Abnehmen: Ausdauer (Puls max. 155)', notes: '2× pro Woche. Puls nie über 155 – sonst langsamer laufen oder 1–2 Min. gehen. Locker = du kannst noch ganze Sätze sprechen. Steigerung: Woche 1–2 40 Min. (≈ 5–6 km), ab Woche 3 alle 2 Wochen +5 Min. Der 2. Lauf der Woche darf länger sein: bis 60 Min. (≈ 8 km).', items: [
+    { exerciseId: 'wandern', minutes: 5 },
+    { exerciseId: 'laufen', minutes: 40 },
+    { exerciseId: 'dehnen', minutes: 5 } ] },
+  { id: 'abn-kraft', name: 'Abnehmen: Kraft zuhause (20–25 Min.)', notes: '2× pro Woche, ohne Geräte. Als Zirkel: alle Übungen nacheinander, dann 1–2 Min. Pause, 3 Runden. Zu leicht? Langsamer ausführen oder Wdh. erhöhen. Liegestütze zu schwer? Hände auf Tisch/Bank.', items: [
+    { exerciseId: 'kniebeuge_bw', sets: 3, reps: '15–20' },
+    { exerciseId: 'liegestuetze', sets: 3, reps: '8–12' },
+    { exerciseId: 'tischrudern', sets: 3, reps: '8–12' },
+    { exerciseId: 'ausfallschritte', sets: 3, reps: '10 je Bein' },
+    { exerciseId: 'glute_bridge', sets: 3, reps: '15' },
+    { exerciseId: 'plank', sets: 3, reps: '30–45' } ] },
   { id: 'bsp-cardio', name: 'Ausdauer + Mobility', notes: 'Lockerer Tag', items: [
     { exerciseId: 'laufen', minutes: 30 },
     { exerciseId: 'dehnen', minutes: 10 } ] },
