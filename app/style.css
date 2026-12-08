@@ -555,3 +555,4 @@ details.panel summary { cursor: pointer; }
 .dc-bar.zero { background: hsl(var(--border)); }
 .dc-l { height: 1.25rem; line-height: 1.25rem; font-size: .6875rem; color: hsl(var(--muted-foreground)); white-space: nowrap; }
 .advice { border-left: 3px solid hsl(var(--foreground)); padding-left: .75rem; }
+.ov-mode { margin-bottom: 1rem; }

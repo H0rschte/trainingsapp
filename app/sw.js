@@ -1,7 +1,7 @@
 'use strict';
 /* Offline-Cache, nur aktiv wenn die App über https läuft (z.B. GitHub Pages) – unter file:// gibt es keinen Service Worker.
    Nach Änderungen an der App VERSION erhöhen, sonst sieht das Handy weiter die alte Fassung. */
-const VERSION = 'trainingsapp-2';
+const VERSION = 'trainingsapp-3';
 const FILES = ['./', 'index.html', 'style.css', 'data.js', 'db.js', 'recovery.js', 'body.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/fonts/inter-latin-wght-normal.woff2', 'vendor/fonts/inter-latin-ext-wght-normal.woff2'];

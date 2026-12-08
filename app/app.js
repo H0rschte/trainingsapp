@@ -60,6 +60,7 @@ const S = {
   summary: null,        // Ruhezeiten des zuletzt gespeicherten Trainings
   editPlan: null,       // Plan im Bearbeiten-Modus
   exFilter: '',
+  ovMode: 'erholung',  // Übersicht-Schaubild: erholung | 7 | 30
   histRange: '7',       // Verlauf: heute | 7 | 30 | alle
 };
 const DRAFT_KEY = 'draft';
@@ -167,6 +168,48 @@ function muscleLine(m, s, at) {
     <span class="mbar"><span class="s-${s.status}" style="width:${bar}%"></span></span>
     <span class="mright">${right}</span></button>`;
 }
+/* Muskuläre Belastung der letzten n Tage: effektive Sätze je Muskel (Nebenmuskeln halb, RPE-gewichtet, siehe Recovery.loadOf).
+   Einstufung je Woche: hoch ≥ 12, mittel ≥ 6, gering > 0 – für 30 Tage hochgerechnet. Farben über die vorhandenen Status-Klassen. */
+const LOAD_TEXT = { belastet: 'Hoch', mittel: 'Mittel', fast: 'Gering', frei: 'Nicht trainiert' };
+function loadState(days) {
+  const from = startOfDay(Date.now()) - (days - 1) * DAY, wk = days / 7;
+  const out = Object.fromEntries(MUSCLES.map(m => [m.id, { sets: 0, n: 0, last: null }]));
+  for (const w of S.workouts) {
+    const t = wStart(w);
+    if (t < from || t > Date.now()) continue;
+    for (const [m, v] of Object.entries(Recovery.loadOf(w, S.exMap))) {
+      const o = out[m]; if (!o) continue;
+      o.sets += v; o.n++; o.last = Math.max(o.last || 0, t);
+    }
+  }
+  for (const o of Object.values(out)) {
+    const pw = o.sets / wk;
+    o.perWeek = pw;
+    o.status = pw >= 12 ? 'belastet' : pw >= 6 ? 'mittel' : pw > 0.05 ? 'fast' : 'frei';
+  }
+  return out;
+}
+function loadLegend(days) {
+  const f = days / 7, r = v => Math.round(v * f);
+  return `<div class="legend">${[['belastet', `ab ${r(12)}`], ['mittel', `${r(6)}–${r(12) - 1}`], ['fast', `unter ${r(6)}`], ['frei', '']]
+    .map(([s, t]) => `<span><i class="dot s-${s}"></i>${LOAD_TEXT[s]}${t ? ` <span class="muted">(${t} Sätze)</span>` : ''}</span>`).join('')}</div>`;
+}
+function loadLine(m, o, max) {
+  const bar = max ? Math.round(o.sets / max * 100) : 0;
+  const right = o.n ? `<b>${fmtNum(o.sets)} Sätze</b><span class="muted"> · ${o.n}× · zuletzt ${fmtAgo(o.last)}</span>` : '<span class="muted">nicht trainiert</span>';
+  return `<button class="mline" data-act="pick-muscle" data-m="${m.id}">
+    <i class="dot s-${o.status}"></i><span class="mname">${esc(m.name)}</span>
+    <span class="mbar"><span class="s-${o.status}" style="width:${bar}%"></span></span>
+    <span class="mright">${right}</span></button>`;
+}
+function loadDetail(id, L, days) {
+  if (!id) return '<p class="muted small">Tippe auf einen Muskel, um Details zu sehen.</p>';
+  const m = MUSCLE[id], o = L[id];
+  return `<h3>${esc(m.name)} <span class="badge tint s-${o.status}">${LOAD_TEXT[o.status]}</span></h3>
+    <p class="small">${o.n ? `Letzte ${days} Tage: <b>${fmtNum(o.sets)} Sätze</b> in ${o.n} ${o.n === 1 ? 'Training' : 'Trainings'} (≈ ${fmtNum(o.perWeek)} pro Woche), zuletzt ${fmtAgo(o.last)}.` : `In den letzten ${days} Tagen nicht trainiert.`}</p>
+    <p class="small muted">Sätze = gewichtet nach Anstrengung, Nebenmuskeln halb. Richtwert für Muskelaufbau: etwa 10–20 Sätze pro Woche.</p>`;
+}
+
 function renderOverview() {
   const el = $('#view-uebersicht');
   const at = Date.now() + S.previewH * H;
@@ -174,6 +217,9 @@ function renderOverview() {
   const list = MUSCLES.map(m => ({ m, s: st[m.id] })).sort((a, b) => b.s.rem - a.s.rem || (b.s.last || 0) - (a.s.last || 0));
   const plans = S.plans.map(p => ({ p, r: Recovery.planReadiness(p, st, S.exMap) }));
   const sum = S.summary;
+  const mode = S.ovMode, days = mode === 'erholung' ? 0 : +mode;
+  const L = days ? loadState(days) : null;
+  const maxSets = L ? Math.max(...Object.values(L).map(o => o.sets)) : 0;
 
   el.innerHTML = `
     <h1>Übersicht</h1>
@@ -184,15 +230,16 @@ function renderOverview() {
       <div class="chips">${sum.items.map(i => `<span class="chip"><i class="dot s-${i.status}"></i>${esc(MUSCLE[i.m].name)} <b>${fmtWhen(i.readyAt)}</b></span>`).join('') || '<span class="muted small">Keine Belastung (z.B. nur Mobility).</span>'}</div>
     </div>` : ''}
     ${draft ? `<div class="panel live"><div class="row wrap"><span><b>Training läuft:</b> ${esc(draft.title || 'Training')} · ${draft.entries.length} Übungen</span><span class="spacer"></span><button class="btn primary small" data-view="training">Weiter eintragen</button></div></div>` : ''}
+    <div class="seg wide ov-mode" role="group" aria-label="Ansicht des Schaubilds">${[['7', '7 Tage'], ['30', '30 Tage'], ['erholung', 'Erholung']].map(([v, l]) => `<button data-act="ov-mode" data-v="${v}" aria-pressed="${mode === v}">${l}</button>`).join('')}</div>
     <div class="panel body-panel">
       <div class="body-wrap" id="body-map"></div>
       <div class="body-side">
-        ${legend()}
+        ${days ? `<p class="small" style="margin:0"><b>Muskuläre Belastung der letzten ${days} Tage</b></p>${loadLegend(days)}` : `${legend()}
         <label class="preview">
           <span>Vorschau: <b>${S.previewH ? 'in ' + fmtHours(S.previewH) + ' (' + fmtWhen(at) + ')' : 'jetzt'}</b></span>
           <input type="range" id="preview" min="0" max="120" step="6" value="${S.previewH}" aria-label="Zeitpunkt der Vorschau in Stunden">
-        </label>
-        <div id="muscle-detail" class="muscle-detail">${muscleDetail(S.pickedMuscle, st)}</div>
+        </label>`}
+        <div id="muscle-detail" class="muscle-detail">${days ? loadDetail(S.pickedMuscle, L, days) : muscleDetail(S.pickedMuscle, st)}</div>
       </div>
     </div>
 
@@ -205,10 +252,13 @@ function renderOverview() {
       </div>`).join('')}</div>`
       : `<div class="panel empty muted">Noch keine Pläne. <button class="btn small" data-view="plaene">Plan anlegen</button></div>`}
 
-    <h2>Muskeln</h2>
-    <div class="mlist">${list.map(({ m, s }) => muscleLine(m, s, at)).join('')}</div>
+    <h2>Muskeln${days ? ` <span class="muted small">– Belastung ${days} Tage</span>` : ''}</h2>
+    <div class="mlist">${days
+      ? MUSCLES.map(m => ({ m, o: L[m.id] })).sort((a, b) => b.o.sets - a.o.sets).map(({ m, o }) => loadLine(m, o, maxSets)).join('')
+      : list.map(({ m, s }) => muscleLine(m, s, at)).join('')}</div>
   `;
-  Body.render($('#body-map'), st, { highlight: S.pickedMuscle ? new Set([S.pickedMuscle]) : null, onPick: m => { S.pickedMuscle = S.pickedMuscle === m ? null : m; renderOverview(); } });
+  Body.render($('#body-map'), days ? L : st, { highlight: S.pickedMuscle ? new Set([S.pickedMuscle]) : null, onPick: m => { S.pickedMuscle = S.pickedMuscle === m ? null : m; renderOverview(); } });
+  if (days) return;
   $('#preview').oninput = e => {
     S.previewH = +e.target.value;
     const at2 = Date.now() + S.previewH * H, st2 = stateNow(at2);
@@ -715,6 +765,7 @@ document.addEventListener('click', async ev => {
   switch (act) {
     // Übersicht
     case 'pick-muscle': S.pickedMuscle = b.dataset.m; renderOverview(); $('#body-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); break;
+    case 'ov-mode': S.ovMode = b.dataset.v; renderOverview(); break;
     case 'close-summary': S.summary = null; renderOverview(); break;
 
     // Training
