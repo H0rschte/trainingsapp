@@ -16,10 +16,10 @@ Läuft komplett im Browser: am PC per Doppelklick, auf dem iPhone als App vom Ho
 | Bereich | Was geht |
 |---|---|
 | **Übersicht** | **Muskel-Schaubild** (vorne/hinten) in Ampelfarben: rot = belastet, orange = erholt sich, gelb = fast erholt, grün = bereit, grau = länger nicht trainiert. Muskel antippen → wann er wieder belastbar ist, wann er zuletzt dran war. **Vorschau-Regler**: zeigt den Körper in bis zu 5 Tagen. Darunter: welcher Plan heute „dran“ ist und alle Muskeln mit Restzeit. |
-| **Training** | Leer oder aus einem Plan starten. Pro Satz Gewicht und Wiederholungen, pro Übung die **Anstrengung (RPE 5–10)**. Graue Vorschläge kommen aus dem Plan und vom letzten Mal, **✓** übernimmt sie. Ausdauer: Minuten + km, Mobility: Minuten. Das laufende Training wird ständig zwischengespeichert, auch wenn das Handy die Seite neu lädt. Vergangene Trainings nachtragen: Beginn anpassen. |
-| **Nach dem Speichern** | Liste der trainierten Muskeln mit Zeitpunkt, ab dem sie wieder belastbar sind. |
+| **Training** | Leer oder aus einem Plan starten. Pro Satz Gewicht und Wiederholungen, pro Übung die **Anstrengung (RPE 5–10)**. Graue Vorschläge kommen aus dem Plan und vom letzten Mal, **✓** übernimmt sie. Ausdauer: Minuten + km, Mobility: Minuten. Das laufende Training wird ständig zwischengespeichert, auch wenn das Handy die Seite neu lädt. Zeit **von – bis** eintragen (Bis leer = beim Speichern, Knopf „Bis = jetzt“). Vergangene Trainings nachtragen: Von/Bis anpassen. |
+| **Nach dem Speichern** | **Erholungsempfehlung** (wie lange Pause, was bis dahin geht, Hinweise bei langen Trainings oder vielen Trainings pro Woche) und Liste der trainierten Muskeln mit Zeitpunkt, ab dem sie wieder belastbar sind. |
 | **Pläne** | Pläne mit Übungen, Sätzen und Wiederholungen (z.B. „8–10“). Zeigt, ob alle Hauptmuskeln erholt sind. Beispielpläne: Push, Pull, Beine, Ganzkörper, Ausdauer + Mobility. |
-| **Verlauf** | Alle Trainings nach Monat, mit Sätzen, bewegtem Gewicht und verursachter Ruhezeit. Bearbeiten, löschen, **als Plan speichern**. |
+| **Verlauf** | Zeitraum **Heute / 7 Tage / 30 Tage / Alle** mit Kennzahlen (Trainings, Trainingszeit, Tage, Sätze, kg), Balken je Tag und Erholungsempfehlung je Training. Trainings mit Sätzen, bewegtem Gewicht und verursachter Ruhezeit. Bearbeiten, löschen, **als Plan speichern**. |
 | **Übungen** | Katalog mit ca. 55 Übungen (Kraft, Ausdauer, Mobility) samt Haupt- und Nebenmuskeln, Bestwert und Anzahl. **Eigene Übungen** anlegen. |
 | **Daten & Sicherung** | Sichern/Einspielen als JSON (mit Zusammenführen für den Abgleich Handy ↔ PC), Erholungstempo, Farbmodus, alles löschen. |
 

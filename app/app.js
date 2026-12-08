@@ -60,6 +60,7 @@ const S = {
   summary: null,        // Ruhezeiten des zuletzt gespeicherten Trainings
   editPlan: null,       // Plan im Bearbeiten-Modus
   exFilter: '',
+  histRange: '7',       // Verlauf: heute | 7 | 30 | alle
 };
 const DRAFT_KEY = 'draft';
 let draft = null;
@@ -105,6 +106,27 @@ function workoutStats(w) {
     else min += num(e.minutes);
   }
   return { sets, vol, min };
+}
+
+const wStart = w => new Date(w.date).getTime();
+const wEnd = w => w.end ? new Date(w.end).getTime() : wStart(w) + (num(w.durationMin) || 60) * 60000;
+
+/* Erholungsempfehlung für ein Training. untilAt = wann alle belasteten Muskeln wieder bereit sind (optional aus dem Gesamtzustand). */
+function advice(w, untilAt) {
+  const hrs = Object.values(Recovery.hoursOf(w, S.exMap));
+  const maxH = hrs.length ? Math.max(...hrs) : 0;
+  const end = wEnd(w), dur = Math.round((end - wStart(w)) / 60000);
+  const until = untilAt || end + maxH * H;
+  const restH = Math.max(0, (until - end) / H);
+  const out = [];
+  if (restH < 1) out.push('Keine nennenswerte Muskelbelastung – du kannst morgen normal trainieren.');
+  else if (restH < 30) out.push(`Leichte Belastung: ca. <b>${fmtHours(restH)}</b> Erholung, bereit <b>${fmtWhen(until)}</b>.`);
+  else if (restH < 54) out.push(`Empfohlene Erholung: <b>${fmtHours(restH)}</b> (bis ${fmtWhen(until)}). Bis dahin andere Muskelgruppen oder lockere Ausdauer.`);
+  else out.push(`Hohe Belastung: <b>${fmtHours(restH)}</b> Erholung (bis ${fmtWhen(until)}). Morgen am besten Ruhetag oder nur Mobility/Spazieren.`);
+  if (dur >= 90) out.push(`Langes Training (${fmtDur(dur)}): auf Schlaf und Essen achten – bei Müdigkeit lieber einen Tag mehr Pause.`);
+  const n7 = S.workouts.filter(x => wStart(x) <= wStart(w) && wStart(x) > wStart(w) - 7 * DAY).length;
+  if (n7 >= 5) out.push(`${n7} Trainings in 7 Tagen: plane einen kompletten Ruhetag ein.`);
+  return { restH, until, html: out.join('<br>') };
 }
 
 /* ---------- Navigation ---------- */
@@ -157,6 +179,7 @@ function renderOverview() {
     <h1>Übersicht</h1>
     ${sum ? `<div class="panel summary">
       <div class="row"><h3 style="margin:0">Gespeichert: ${esc(sum.title)}</h3><span class="spacer"></span><button class="btn small" data-act="close-summary">Schließen</button></div>
+      ${sum.advice ? `<p class="small advice">${sum.advice}</p>` : ''}
       <p class="muted small">So lange brauchen die trainierten Muskeln jetzt Ruhe:</p>
       <div class="chips">${sum.items.map(i => `<span class="chip"><i class="dot s-${i.status}"></i>${esc(MUSCLE[i.m].name)} <b>${fmtWhen(i.readyAt)}</b></span>`).join('') || '<span class="muted small">Keine Belastung (z.B. nur Mobility).</span>'}</div>
     </div>` : ''}
@@ -210,7 +233,7 @@ function muscleDetail(id, st) {
 /* ---------- Training eintragen ---------- */
 function newDraft(plan) {
   const now = Date.now();
-  draft = { id: uid(), editing: false, title: plan ? plan.name : 'Training', planId: plan ? plan.id : null, date: new Date(now).toISOString(), startedAt: now, durationMin: '', notes: '', entries: [] };
+  draft = { id: uid(), editing: false, title: plan ? plan.name : 'Training', planId: plan ? plan.id : null, date: new Date(now).toISOString(), startedAt: now, end: '', notes: '', entries: [] };
   if (plan) for (const it of plan.items || []) draft.entries.push(entryFor(it.exerciseId, it));
   saveDraft();
 }
@@ -262,11 +285,12 @@ function renderTraining() {
   el.innerHTML = `
     <h1>${d.editing ? 'Training bearbeiten' : 'Training'} ${!d.editing ? `<span class="badge" id="elapsed"></span>` : ''}</h1>
     <div class="panel">
+      <label>Titel<input data-f="title" value="${esc(d.title)}"></label>
       <div class="two">
-        <label>Titel<input data-f="title" value="${esc(d.title)}"></label>
-        <label>Beginn<input type="datetime-local" data-f="date" value="${toLocalInput(d.date)}"></label>
+        <label>Von<input type="datetime-local" data-f="date" value="${toLocalInput(d.date)}"></label>
+        <label>Bis <span class="muted">(leer = beim Speichern)</span><input type="datetime-local" data-f="end" value="${d.end ? toLocalInput(d.end) : ''}"></label>
       </div>
-      <label style="margin:0">Dauer in Minuten <span class="muted">(leer = automatisch)</span><input type="number" inputmode="numeric" min="1" data-f="durationMin" value="${esc(d.durationMin)}" placeholder="automatisch"></label>
+      <div class="row wrap" style="margin:0"><button class="btn small" data-act="end-now">Bis = jetzt</button><span class="small muted" id="dur">${durText()}</span></div>
     </div>
     <div class="list" id="entries">${d.entries.map(entryHtml).join('') || '<div class="panel empty muted">Noch keine Übung. Füge die erste hinzu.</div>'}</div>
     <div class="row"><button class="btn" data-act="add-entry">+ Übung hinzufügen</button></div>
@@ -315,9 +339,24 @@ function entryHtml(e, i) {
     </div>`;
   return `<div class="item entry">${head}${body}${rpe}</div>`;
 }
+/* Dauer des Entwurfs in Minuten (Bis leer → bis jetzt) */
+function draftMinutes() {
+  const s = new Date(draft.date).getTime(), e = draft.end ? new Date(draft.end).getTime() : Date.now();
+  return Math.round((e - s) / 60000);
+}
+function fmtDur(min) { return Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0') + ' h'; }
+function durText() {
+  if (!draft) return '';
+  const m = draftMinutes();
+  if (m <= 0) return draft.end ? '⚠ „Bis“ liegt vor „Von“' : '';
+  return 'Dauer: ' + fmtDur(m) + (draft.end ? '' : ' (bis jetzt)');
+}
 function tickElapsed() {
+  const dt = $('#dur');
+  if (dt) dt.textContent = durText();
   const b = $('#elapsed');
   if (!b || !draft) return;
+  if (draft.end) { b.hidden = true; return; }
   const min = Math.max(0, Math.round((Date.now() - new Date(draft.date).getTime()) / 60000));
   b.textContent = min > 0 && min < 600 ? `läuft seit ${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} h` : '';
   b.hidden = !b.textContent;
@@ -329,6 +368,7 @@ function onTrainingInput(ev) {
   if (!draft) return;
   if (t.dataset.f) {
     if (t.dataset.f === 'date') { if (t.value) draft.date = new Date(t.value).toISOString(); tickElapsed(); }
+    else if (t.dataset.f === 'end') { draft.end = t.value ? new Date(t.value).toISOString() : ''; tickElapsed(); }
     else draft[t.dataset.f] = t.value;
   } else if (t.dataset.k) {
     const e = draft.entries[+t.dataset.i];
@@ -357,20 +397,20 @@ async function saveWorkout() {
     return out;
   }).filter(Boolean);
   if (!entries.length) { toast('Noch nichts eingetragen: Sätze abhaken oder Wiederholungen eintragen.'); return; }
-  let dur = num(d.durationMin);
-  if (!dur) {
-    const m = Math.round((Date.now() - new Date(d.date).getTime()) / 60000);
-    dur = m >= 5 && m <= 300 ? m : 60;
-  }
+  const dur = draftMinutes();
+  if (d.end && dur <= 0) { toast('„Bis“ muss nach „Von“ liegen.'); return; }
+  if (!d.end && (dur < 1 || dur > 600)) { toast('Bitte eintragen, bis wann du trainiert hast („Bis“).'); $('[data-f="end"]')?.focus(); return; }
+  const end = d.end || new Date(new Date(d.date).getTime() + dur * 60000).toISOString();
   const old = d.editing ? S.workouts.find(w => w.id === d.id) : null;
-  const w = { id: d.id, date: d.date, durationMin: dur, title: d.title.trim() || 'Training', planId: d.planId, notes: d.notes.trim(), entries, created: old?.created || Date.now(), updated: Date.now() };
+  const w = { id: d.id, date: d.date, end, durationMin: dur, title: d.title.trim() || 'Training', planId: d.planId, notes: d.notes.trim(), entries, created: old?.created || Date.now(), updated: Date.now() };
   await DB.put('workouts', w);
   await loadAll();
   // Ruhezeiten nach diesem Training (Stand: Ende des Trainings bzw. jetzt)
-  const at = Math.max(Date.now(), new Date(w.date).getTime() + dur * 60000);
+  const at = Math.max(Date.now(), wEnd(w));
   const st = stateNow(at);
   const L = Recovery.loadOf(w, S.exMap);
-  S.summary = { title: w.title, items: Object.keys(L).map(m => ({ m, ...st[m] })).filter(i => i.rem > .05).sort((a, b) => b.readyAt - a.readyAt).map(i => ({ m: i.m, readyAt: i.readyAt, status: i.status })) };
+  const items = Object.keys(L).map(m => ({ m, ...st[m] })).filter(i => i.rem > .05).sort((a, b) => b.readyAt - a.readyAt).map(i => ({ m: i.m, readyAt: i.readyAt, status: i.status }));
+  S.summary = { title: w.title, items, advice: advice(w, items.length ? Math.max(wEnd(w), items[0].readyAt) : 0).html };
   draft = null; saveDraft();
   toast('Training gespeichert.');
   show('uebersicht');
@@ -458,29 +498,64 @@ function renderPlanEditor(el) {
 }
 
 /* ---------- Verlauf ---------- */
+const RANGES = [['heute', 'Heute'], ['7', '7 Tage'], ['30', '30 Tage'], ['alle', 'Alle']];
 function renderHistory() {
   const el = $('#view-verlauf');
-  const ws = [...S.workouts].sort(byDateDesc);
+  const r = S.histRange, today = startOfDay(Date.now());
+  const from = r === 'heute' ? today : r === '7' ? today - 6 * DAY : r === '30' ? today - 29 * DAY : -Infinity;
+  const ws = S.workouts.filter(w => wStart(w) >= from).sort(byDateDesc);
+  const mins = w => Math.round((wEnd(w) - wStart(w)) / 60000);
+  // Kennzahlen
+  let min = 0, sets = 0, vol = 0;
+  const load = {};
+  for (const w of ws) {
+    min += mins(w);
+    const s = workoutStats(w); sets += s.sets; vol += s.vol;
+    for (const [m, h] of Object.entries(Recovery.hoursOf(w, S.exMap))) load[m] = (load[m] || 0) + h;
+  }
+  const days = new Set(ws.map(w => startOfDay(wStart(w)))).size;
+  const top = Object.entries(load).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  // Balken: Trainingszeit je Tag
+  let chart = '';
+  if (r === '7' || r === '30') {
+    const n = r === '7' ? 7 : 30, per = [];
+    for (let k = 0; k < n; k++) {
+      const d0 = startOfDay(today - (n - 1 - k) * DAY + 12 * H);   // +12 h: robust bei Zeitumstellung
+      per.push({ d0, last: k === n - 1, m: ws.filter(w => startOfDay(wStart(w)) === d0).reduce((a, w) => a + mins(w), 0) });
+    }
+    const mx = Math.max(60, ...per.map(p => p.m));
+    chart = `<div class="daychart${n === 30 ? ' dense' : ''}" role="img" aria-label="Trainingszeit je Tag">${per.map((p, k) => {
+      const d = new Date(p.d0);
+      const lbl = n === 7 ? WD[d.getDay()] : ((n - 1 - k) % 7 === 0 ? d.getDate() + '.' : '');
+      return `<div class="dc" title="${fmtDate(p.d0)}: ${p.m ? fmtDur(p.m) : 'kein Training'}"><span class="dc-bar${p.m ? '' : ' zero'}" style="height:${Math.round(p.m / mx * 100)}%"></span><span class="dc-l">${lbl}</span></div>`;
+    }).join('')}</div>`;
+  }
   let month = '';
-  el.innerHTML = `<h1>Verlauf</h1>` + (ws.length ? ws.map(w => {
-    const t = new Date(w.date).getTime();
+  el.innerHTML = `<h1>Verlauf</h1>
+    <div class="seg wide" role="group" aria-label="Zeitraum">${RANGES.map(([v, l]) => `<button data-act="hist-range" data-r="${v}" aria-pressed="${r === v}">${l}</button>`).join('')}</div>
+    <div class="kpis">${kpi(ws.length, ws.length === 1 ? 'Training' : 'Trainings')}${kpi(min ? fmtDur(min) : '0 h', 'Trainingszeit')}${r !== 'heute' ? kpi(days, 'Trainingstage') : ''}${kpi(sets, 'Sätze')}${kpi(Math.round(vol).toLocaleString('de-DE'), 'kg bewegt')}</div>
+    ${chart}
+    ${top.length ? `<p class="small muted">Ruhezeit je Muskel im Zeitraum (Summe): ${top.map(([m, h]) => esc(MUSCLE[m].name) + ' ' + fmtHours(h)).join(' · ')}</p>` : ''}
+    ` + (ws.length ? ws.map(w => {
+    const t = wStart(w), e = wEnd(w);
     const m = new Date(t).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
-    const head = m !== month ? `<div class="letter">${(month = m)}</div>` : '';
-    const s = workoutStats(w);
-    const hrs = Recovery.hoursOf(w, S.exMap);
-    const hm = Object.entries(hrs).sort((a, b) => b[1] - a[1]);
-    return head + `<details class="note">
+    const head = r === 'alle' && m !== month ? `<div class="letter">${(month = m)}</div>` : '';
+    const s = workoutStats(w), adv = advice(w);
+    const hm = Object.entries(Recovery.hoursOf(w, S.exMap)).sort((a, b) => b[1] - a[1]);
+    return head + `<details class="note"${r === 'heute' ? ' open' : ''}>
       <summary><span class="q">${esc(w.title || 'Training')}</span>
-        <span class="muted small">${fmtDate(t)}, ${fmtTime(t)} · ${w.durationMin || '?'} Min.${s.sets ? ' · ' + s.sets + ' Sätze' : ''}${s.vol ? ' · ' + Math.round(s.vol).toLocaleString('de-DE') + ' kg bewegt' : ''}${s.min ? ' · ' + fmtNum(s.min) + ' Min. Ausdauer/Mobility' : ''}</span></summary>
-      <ul class="plain">${(w.entries || []).map(e => { const x = ex(e.exerciseId); return `<li><b>${esc(x.name)}</b> <span class="muted">${esc(setsText(e, x))}${e.rpe ? ' · Anstrengung ' + e.rpe : ''}</span></li>`; }).join('')}</ul>
+        <span class="muted small">${fmtDate(t)}, ${fmtTime(t)}–${fmtTime(e)} (${fmtDur(mins(w))})${s.sets ? ' · ' + s.sets + ' Sätze' : ''}${s.vol ? ' · ' + Math.round(s.vol).toLocaleString('de-DE') + ' kg' : ''}${s.min ? ' · ' + fmtNum(s.min) + ' Min. Ausdauer/Mobility' : ''}${adv.restH >= 1 ? ' · Erholung ' + fmtHours(adv.restH) : ''}</span></summary>
+      <ul class="plain">${(w.entries || []).map(en => { const x = ex(en.exerciseId); return `<li><b>${esc(x.name)}</b> <span class="muted">${esc(setsText(en, x))}${en.rpe ? ' · Anstrengung ' + en.rpe : ''}</span></li>`; }).join('')}</ul>
       ${w.notes ? `<p class="small">${esc(w.notes)}</p>` : ''}
-      ${hm.length ? `<p class="small muted">Ruhe durch dieses Training: ${hm.map(([m, h]) => esc(MUSCLE[m].name) + ' ' + fmtHours(h)).join(' · ')}</p>` : ''}
+      <p class="small advice">${adv.html}</p>
+      ${hm.length ? `<p class="small muted">Ruhe je Muskel: ${hm.map(([mm, h]) => esc(MUSCLE[mm].name) + ' ' + fmtHours(h)).join(' · ')}</p>` : ''}
       <div class="row wrap">
         <button class="btn small" data-act="w-edit" data-id="${w.id}">Bearbeiten</button>
         <button class="btn small" data-act="w-plan" data-id="${w.id}">Als Plan speichern</button>
         <button class="btn small danger" data-act="w-del" data-id="${w.id}">Löschen</button>
       </div></details>`;
-  }).join('') : '<div class="panel empty muted">Noch keine Trainings eingetragen.</div>');
+  }).join('') : `<div class="panel empty muted">${r === 'alle' ? 'Noch keine Trainings eingetragen.' : 'Keine Trainings in diesem Zeitraum.'}</div>`);
 }
 
 /* ---------- Übungen ---------- */
@@ -667,6 +742,8 @@ document.addEventListener('click', async ev => {
       if (s.done && n && !n.done) { n.pk = s.kg; n.pr = s.reps; }
       rerender(); break;
     }
+    case 'end-now': { const n = new Date(); n.setSeconds(0, 0); draft.end = n.toISOString(); rerender(); break; }
+    case 'hist-range': S.histRange = b.dataset.r; renderHistory(); break;
     case 'rpe': draft.entries[i].rpe = +b.dataset.r; rerender(); break;
     case 'save-workout': await saveWorkout(); break;
     case 'discard':
@@ -700,7 +777,7 @@ document.addEventListener('click', async ev => {
     case 'w-edit': {
       if (draft && !confirm('Es läuft gerade ein Training. Verwerfen, um dieses hier zu bearbeiten?')) return;
       const w = S.workouts.find(x => x.id === id);
-      draft = { ...JSON.parse(JSON.stringify(w)), editing: true, durationMin: String(w.durationMin || ''), notes: w.notes || '' };
+      draft = { ...JSON.parse(JSON.stringify(w)), editing: true, end: new Date(wEnd(w)).toISOString(), notes: w.notes || '' };
       draft.entries.forEach(e => { (e.sets || []).forEach(s => { s.kg = s.kg ? String(s.kg) : ''; s.reps = String(s.reps); s.done = true; }); if (e.minutes !== undefined) e.minutes = String(e.minutes); if (e.km !== undefined) e.km = String(e.km); else if (ex(e.exerciseId).type !== 'kraft') e.km = ''; });
       saveDraft(); show('training'); break;
     }
